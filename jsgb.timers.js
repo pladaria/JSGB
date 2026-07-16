@@ -74,6 +74,8 @@ function gb_LY_LYC_compare() { // LY - LYC Compare
 
 function gb_TIMER_Control() {
 
+  gb_Audio_Step(gbCPUTicks);
+
   // DIV control
   if ((gbDIVTicks+=gbCPUTicks)>=256) {
     gbDIVTicks-=256;
