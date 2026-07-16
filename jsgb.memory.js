@@ -78,10 +78,12 @@ var _ECHO_ = 0xE000; // echo of internal RAM
 var _OAM_  = 0xFE00; // object attribute
 
 function gb_Memory_Read_ROM_Only(a) {
+  if (a>=0xFF10 && a<=0xFF3F) return gb_Audio_Read(a);
   return gbMemory[a];
 }
 
 function gb_Memory_Read_MBC1_ROM(a) {
+  if (a>=0xFF10 && a<=0xFF3F) return gb_Audio_Read(a);
   switch (a>>12) {
     case 0:
     case 1:
@@ -100,6 +102,10 @@ var MEMR = gb_Memory_Read_ROM_Only;
 function MEMW(a,v) {
   // Special registers+HRAM
   if (a>=0xFF00) {
+    if (a>=0xFF10 && a<=0xFF3F) {
+      gb_Audio_Write(a,v);
+      return;
+    }
     switch(a&0xFF) {
     case 0x00: // FF00 P1 Joypad
       //if(v==3)gbMemory[a]=0xF0; else // Fx->GB/GBP; 3x->SGB
@@ -321,4 +327,3 @@ function gb_Init_Memory() {
   MEMW(0xFF4B,0x00); // WX
   MEMW(0xFFFF,0x00); // IE
 }  
-

@@ -25,6 +25,7 @@ function gb_Step(){
 function gb_Run() {
   if (!gbPause) return;
   gbPause=false;
+  gb_Audio_Resume();
   $('BR').disabled=1;
   $('BP').disabled=0;
   $('BS').disabled=1;
@@ -35,6 +36,7 @@ function gb_Run() {
 function gb_Pause() {
   if (gbPause) return;
   gbPause=true;
+  gb_Audio_Pause();
   $('BR').disabled=0;
   $('BP').disabled=1;
   $('BS').disabled=0;
@@ -49,6 +51,7 @@ function gb_Insert_Cartridge(fileName, Start) {
   gbSeconds = 0;
   gbFrames  = 0;
   gb_Init_Debugger();
+  gb_Init_Audio();
   gb_Init_Memory();
   gb_Init_LCD();
   gb_Init_Interrupts();
@@ -59,4 +62,3 @@ function gb_Insert_Cartridge(fileName, Start) {
   if (Start) $('BR').onclick();
   else $('BP').onclick();
 }
-
