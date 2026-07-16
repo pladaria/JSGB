@@ -14,6 +14,7 @@ var gbAudioFrameStep = 0;
 var gbAudioQueueL = [];
 var gbAudioQueueR = [];
 var gbAudioQueuePos = 0;
+var gbAudioStarted = false;
 var gbAudioPowered = false;
 
 var gbAudioDuty = [
@@ -193,10 +194,10 @@ function gb_Audio_Mix_Sample() {
   }
   left*=((volume>>4)&7)+1;
   right*=(volume&7)+1;
+  // There is no reason to retain PCM if the browser has no audio output.
+  if (!gbAudioNode) return;
   gbAudioQueueL.push(left/32);
   gbAudioQueueR.push(right/32);
-  // Keep latency and memory bounded if rendering is slower than emulation.
-  if (gbAudioQueueL.length-gbAudioQueuePos>16384) gbAudioQueuePos=gbAudioQueueL.length-8192;
   if (gbAudioQueuePos>8192) {
     gbAudioQueueL=gbAudioQueueL.slice(gbAudioQueuePos);
     gbAudioQueueR=gbAudioQueueR.slice(gbAudioQueuePos);
@@ -229,11 +230,19 @@ function gb_Audio_Create_Output() {
   gbAudioNode=gbAudioContext.createScriptProcessor(2048,0,2);
   gbAudioNode.onaudioprocess=function(e) {
     var left=e.outputBuffer.getChannelData(0), right=e.outputBuffer.getChannelData(1);
+    var available=gbAudioQueueL.length-gbAudioQueuePos;
+    // Start (or restart) only with a complete block ready. Keeping partial
+    // audio queued avoids repeatedly alternating between signal and silence.
+    if (available<left.length) gbAudioStarted=false;
+    else if (!gbAudioStarted) gbAudioStarted=true;
     for (var i=0;i<left.length;i++) {
-      if (gbAudioQueuePos<gbAudioQueueL.length) {
+      if (gbAudioStarted && gbAudioQueuePos<gbAudioQueueL.length) {
         left[i]=gbAudioQueueL[gbAudioQueuePos];
         right[i]=gbAudioQueueR[gbAudioQueuePos++];
-      } else left[i]=right[i]=0;
+      } else {
+        left[i]=right[i]=0;
+        gbAudioStarted=false;
+      }
     }
   };
   gbAudioNode.connect(gbAudioContext.destination);
@@ -241,6 +250,7 @@ function gb_Audio_Create_Output() {
 
 function gb_Audio_Resume() {
   gb_Audio_Create_Output();
+  gbAudioStarted=false;
   if (gbAudioContext && gbAudioContext.state==='suspended') gbAudioContext.resume();
 }
 
@@ -257,6 +267,7 @@ function gb_Init_Audio() {
   // powered APU. NR52 can still turn it off afterwards.
   gbAudioPowered=true;
   gbAudioSampleCounter=gbAudioFrameCounter=gbAudioFrameStep=0;
+  gbAudioStarted=false;
   gbAudioQueueL=[]; gbAudioQueueR=[]; gbAudioQueuePos=0;
 }
 
